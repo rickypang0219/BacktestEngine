@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>技術指標回測 — Replay</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header id="topbar">
+    <div class="title">Z-Score 策略回測</div>
+    <div class="kpis">
+      <div class="kpi"><span class="kpi-label">收益率</span><span class="kpi-value" id="kpi-return">--</span></div>
+      <div class="kpi"><span class="kpi-label">收益金額·美元</span><span class="kpi-value" id="kpi-pnl">--</span></div>
+      <div class="kpi"><span class="kpi-label">年化收益率</span><span class="kpi-value" id="kpi-cagr">--</span></div>
+      <div class="kpi"><span class="kpi-label">最大回撤</span><span class="kpi-value" id="kpi-mdd">--</span></div>
+      <div class="kpi"><span class="kpi-label">波動率</span><span class="kpi-value" id="kpi-vol">--</span></div>
+      <div class="kpi"><span class="kpi-label">夏普比率</span><span class="kpi-value" id="kpi-sharpe">--</span></div>
+    </div>
+  </header>
+
+  <main id="layout">
+    <section id="charts">
+      <div class="chart-card">
+        <div class="chart-title">價格 / 交易訊號 <span id="bar-info" class="dim"></span></div>
+        <div id="price-chart" class="chart tall"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Z-Score</div>
+        <div id="zscore-chart" class="chart short"></div>
+      </div>
+      <div class="chart-card">
+        <div class="tabbar">
+          <button class="tab active" data-tab="equity">資產走勢</button>
+          <button class="tab" data-tab="history">歷史</button>
+          <span class="dim" id="tab-hint">策略收益 vs 買入持有</span>
+        </div>
+        <div id="tab-equity">
+          <div id="equity-chart" class="chart mid"></div>
+        </div>
+        <div id="tab-history" hidden>
+          <div id="trade-stats" class="trade-stats">
+            <span>筆數 <b id="ts-count">0</b></span>
+            <span>勝率 <b id="ts-winrate">--</b></span>
+            <span>平均盈利 <b id="ts-avgwin">--</b></span>
+            <span>平均虧損 <b id="ts-avgloss">--</b></span>
+            <span>多頭 PnL <b id="ts-long">--</b></span>
+            <span>空頭 PnL <b id="ts-short">--</b></span>
+            <span>平均持倉 <b id="ts-hold">--</b></span>
+            <span>平均 MAE <b id="ts-mae">--</b></span>
+            <span>平均 MFE <b id="ts-mfe">--</b></span>
+          </div>
+          <div class="table-wrap">
+            <table id="trade-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>方向</th><th>開倉時間</th><th>平倉時間</th>
+                  <th>數量</th><th>開倉價</th><th>平倉價</th><th>持倉(bar)</th>
+                  <th>淨 PnL</th><th>收益率</th><th>MAE</th><th>MFE</th><th>佣金</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="controls">
+        <button id="btn-replay" class="primary">▶ 回放</button>
+        <button id="btn-pause" disabled>⏸ 暫停</button>
+        <button id="btn-stop" disabled>⏹ 停止</button>
+        <div class="speed-box">
+          <span class="dim">速度</span>
+          <input type="range" id="speed" min="0" max="300" step="5" value="30" />
+          <span id="speed-label" class="dim">30ms/bar</span>
+        </div>
+        <div id="progress-wrap"><div id="progress"></div></div>
+        <span id="status" class="dim">就緒</span>
+      </div>
+    </section>
+
+    <aside id="sidebar">
+      <h3>詳情</h3>
+      <div class="group">
+        <h4>策略參數</h4>
+        <label>數據檔案 (CSV)
+          <input type="text" id="p-path" value="/Users/kachunpang/BacktestEngine/data/NVDA.csv" />
+        </label>
+        <div class="row2">
+          <label>Window <input type="number" id="p-window" value="20" min="2" /></label>
+          <label>Threshold <input type="number" id="p-threshold" value="1.5" step="0.1" /></label>
+        </div>
+        <div class="row2">
+          <label>初始資金 <input type="number" id="p-capital" value="1000000" /></label>
+          <label>佣金率 <input type="number" id="p-commission" value="0.0005" step="0.0001" /></label>
+        </div>
+        <label>滑點 (bps) <input type="number" id="p-slippage" value="1.0" step="0.5" /></label>
+      </div>
+
+      <div class="group">
+        <h4>收益 &amp; 費用</h4>
+        <div class="stat"><span>資產淨值</span><b id="s-equity">--</b></div>
+        <div class="stat"><span>收益金額</span><b id="s-pnl">--</b></div>
+        <div class="stat"><span>收益率</span><b id="s-return">--</b></div>
+        <div class="stat"><span>年化收益率</span><b id="s-cagr">--</b></div>
+        <div class="stat"><span>交易費用</span><b id="s-commission">--</b></div>
+      </div>
+
+      <div class="group">
+        <h4>分析</h4>
+        <div class="stat"><span>最大回撤</span><b id="s-mdd">--</b></div>
+        <div class="stat"><span>波動率</span><b id="s-vol">--</b></div>
+        <div class="stat"><span>夏普比率</span><b id="s-sharpe">--</b></div>
+        <div class="stat"><span>索提諾比率</span><b id="s-sortino">--</b></div>
+        <div class="stat"><span>卡瑪比率</span><b id="s-calmar">--</b></div>
+        <div class="stat"><span>年換手率</span><b id="s-turnover">--</b></div>
+        <div class="stat"><span>勝率(日)</span><b id="s-winrate">--</b></div>
+        <div class="stat"><span>盈虧因子</span><b id="s-pf">--</b></div>
+        <div class="stat"><span>成交訂單數量</span><b id="s-trades">--</b></div>
+        <div class="stat"><span>當前持倉</span><b id="s-position">--</b></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>
