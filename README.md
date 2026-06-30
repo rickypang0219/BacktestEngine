@@ -62,6 +62,54 @@ The heatmap accepts exactly two parameter axes plus one colour metric. It
 rejects optimization grids with three or more parameter axes because those
 would exceed the three dimensions representable by a 2D heatmap.
 
+### Baseline vectorized strategies
+
+```python
+from backtestengine.vectorized import (
+    MADiffStrategy,
+    MinMaxStrategy,
+    PercentileStrategy,
+    ROCStrategy,
+    RobustStrategy,
+    ZScoreStrategy,
+    get_baseline_strategy,
+)
+
+strategy = RobustStrategy(
+    period=20,
+    threshold=1.0,
+    factor_col="factor",  # defaults to "close"
+)
+
+# Registry alternative: returns the strategy class.
+strategy_type = get_baseline_strategy("roc")
+strategy = strategy_type(period=10, threshold=0.05)
+```
+
+Stable registry names are `z_score`, `min_max`, `percentile`, `ma_diff`,
+`robust`, and `roc`. All rolling calculations are trailing/causal and all
+strategies emit only `-1`, `0`, or `1`.
+
+The same baseline names are available in the event-driven backend:
+
+```python
+from backtestengine.event_driven import (
+    Backtest,
+    RobustStrategy,
+)
+
+strategy = RobustStrategy(
+    data,
+    period=20,
+    threshold=1.0,
+    factor_col="factor",
+)
+results = Backtest(data, strategy).run()
+```
+
+Both backends share the signal generator. The event-driven backend then applies
+its own order, next-open fill, commission, FIFO ledger and OMS accounting.
+
 ## Development commands
 
 ```bash
