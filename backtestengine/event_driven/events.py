@@ -30,7 +30,7 @@ class MarketEvent:
 
 @dataclass(slots=True)
 class SignalEvent:
-    """Strategy's desired target position in [-1, 0, 1] (fraction of equity)."""
+    """Strategy direction in {-1, 0, 1}; it is not an OMS portfolio weight."""
 
     bar_index: int
     timestamp: datetime

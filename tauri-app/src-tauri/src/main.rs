@@ -133,6 +133,7 @@ async fn start_replay(
         let strategy = ZScoreStrategy::new(&ohlcv.close, params.window, params.threshold);
         let engine_params = EngineParams {
             initial_capital: params.initial_capital,
+            allocation: 0.30,
             commission_rate: params.commission_rate,
             slippage_bps: params.slippage_bps,
             min_commission: 0.0,

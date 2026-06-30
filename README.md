@@ -2,6 +2,99 @@
 
 Event-loop based backtest engine with interactive plotly visualization.
 
+## Install as a reusable library
+
+The distribution and main Python namespace are both named `backtestengine`.
+Choose the execution model explicitly:
+
+```python
+from backtestengine.vectorized import Backtest
+# or:
+from backtestengine.event_driven import Backtest
+```
+
+For development, install it into another project's environment in editable
+mode. Changes made in this repository will become available immediately:
+
+```bash
+cd /path/to/another-project
+uv add --editable /Users/kachunpang/BacktestEngine
+```
+
+With `pip`:
+
+```bash
+python -m pip install -e /Users/kachunpang/BacktestEngine
+```
+
+You can then import it from any working directory:
+
+```python
+from backtestengine.vectorized import (
+    Backtest,
+    DataHandler,
+    MACrossStrategy,
+    PostTrade,
+    ZScoreStrategy,
+    fixed_share_portfolio,
+)
+
+data = DataHandler.from_csv("/absolute/path/to/OHLCV.csv")
+strategy = ZScoreStrategy(window=20, threshold=2.0)
+backtest = Backtest(strategy, data, allocation=0.30)
+result = backtest.run()
+
+print(result.metrics)
+print(result.position_shares)
+
+grid, heatmap_path = backtest.optimize_and_plot_heatmap(
+    {
+        "window": [10, 20, 30, 40],
+        "threshold": [1.0, 1.5, 2.0, 2.5],
+    },
+    metric="sharpe",
+    output_path="sharpe_heatmap.png",
+)
+backtest.plot_returns(result, output_path="returns.png")
+```
+
+The heatmap accepts exactly two parameter axes plus one colour metric. It
+rejects optimization grids with three or more parameter axes because those
+would exceed the three dimensions representable by a 2D heatmap.
+
+## Development commands
+
+```bash
+make init-dev  # install the project and development tools with uv
+make check     # Ruff format check, Ruff lint and Pyright
+make fix       # format and apply safe lint fixes
+make test      # run the unittest suite
+make freeze    # refresh uv.lock, requirements.txt and dev.txt
+```
+
+For a fixed, non-editable artifact, build and install the wheel:
+
+```bash
+cd /Users/kachunpang/BacktestEngine
+uv build
+
+cd /path/to/another-project
+uv add /Users/kachunpang/BacktestEngine/dist/backtestengine-0.1.0-py3-none-any.whl
+```
+
+The event-driven API uses the same public class name:
+
+```python
+from backtestengine.event_driven import (
+    Backtest,
+    ZScoreStrategy,
+    compute_metrics,
+)
+```
+
+Only the `backtestengine` namespace is public. The former top-level `vecbt`
+and `backtest` compatibility imports have been removed.
+
 ## Architecture
 
 Event flow per bar (no lookahead — signal at bar `i` close, fill at bar `i+1` open):
@@ -28,13 +121,18 @@ open backtest_report.html        # interactive report
 ```
 
 ```python
-from backtest import BacktestEngine, ZScoreStrategy, compute_metrics
-from backtest.data import load_yfinance
+from backtestengine.event_driven import (
+    Backtest,
+    ZScoreStrategy,
+    compute_metrics,
+    load_yfinance,
+)
 
 data = load_yfinance("NVDA", period="5y")
 strategy = ZScoreStrategy(data, window=20, threshold=1.5)
-engine = BacktestEngine(data, strategy, initial_capital=1_000_000,
-                        commission_rate=0.0005, slippage_bps=1.0)
+engine = Backtest(data, strategy, initial_capital=1_000_000,
+                  allocation=0.30,
+                  commission_rate=0.0005, slippage_bps=1.0)
 results = engine.run()
 metrics = compute_metrics(results, 1_000_000)
 trades = engine.trades()
@@ -42,6 +140,12 @@ trades = engine.trades()
 
 Custom strategies: subclass `Strategy`, implement `compute_signals()` filling
 `self._target` with per-bar target direction in {-1, 0, 1}.
+
+`signal_position` and the OMS position are different states. A signal of `1`
+means “stay long”; it is not a portfolio weight to re-target every bar. On a
+new signal the OMS invests 30% of equity by default, converts that notional to
+shares using the signal-time close, executes at the next open, and holds those
+shares unchanged until the signal changes.
 
 ## Rust + Tauri replay app (`tauri-app/`)
 

@@ -14,7 +14,7 @@ import polars as pl
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from backtest.metrics import max_drawdown
+from .metrics import max_drawdown
 
 BG = "#131722"
 PANEL = "#1c2230"
@@ -142,7 +142,7 @@ def _fmt_dt(v) -> str:
     return str(v)[:10]
 
 
-def _trade_table_html(closed_trades: pl.DataFrame) -> str:
+def _trade_table_html(closed_trades: pl.DataFrame | None) -> str:
     """A scrollable lot-by-lot trade-history table."""
     if closed_trades is None or closed_trades.is_empty():
         return '<p class="dim">沒有已平倉交易。</p>'
@@ -331,8 +331,8 @@ def plot_backtest(
                 fig.add_hline(
                     y=level,
                     line=dict(color=color, width=1, dash="dot"),
-                    row=next_row,
-                    col=1,
+                    row=next_row,  # pyright: ignore[reportArgumentType]
+                    col=1,  # pyright: ignore[reportArgumentType]
                 )
         next_row += 1
 
@@ -407,11 +407,13 @@ def plot_backtest(
         hovermode="x unified",
         margin=dict(l=60, r=30, t=110, b=40),
     )
-    fig.update_xaxes(gridcolor=GRID, showspikes=True, spikecolor=GRID, spikemode="across")
+    fig.update_xaxes(
+        gridcolor=GRID, showspikes=True, spikecolor=GRID, spikemode="across"
+    )
     fig.update_yaxes(gridcolor=GRID)
     fig.update_yaxes(title_text="收益率 %", row=next_row - 1, col=1)
     fig.update_yaxes(title_text="回撤 %", row=next_row, col=1)
-    for ann in fig.layout.annotations:
+    for ann in getattr(fig.layout, "annotations", ()):
         ann.font = dict(color=TEXT, size=12)
 
     # ---- assemble custom page with scrollable trade-history table ----------

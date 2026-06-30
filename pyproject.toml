@@ -1,14 +1,47 @@
+[build-system]
+requires = ["uv_build>=0.9.25,<0.10.0"]
+build-backend = "uv_build"
+
 [project]
 name = "backtestengine"
 version = "0.1.0"
-description = "Add your description here"
+description = "Vectorized and event-driven backtesting engines with fixed-share OMS accounting"
 readme = "README.md"
 requires-python = ">=3.12.0"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
 dependencies = [
+    "matplotlib>=3.10.0",
     "numba>=0.65.1",
     "numpy>=2.4.6",
     "plotly>=6.8.0",
     "polars>=1.41.2",
     "pyarrow>=24.0.0",
+    "seaborn>=0.13.2",
     "yfinance>=1.4.1",
 ]
+
+[tool.uv.build-backend]
+module-name = "backtestengine"
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.400",
+    "ruff>=0.12.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.pyright]
+include = ["backtestengine", "tests", "main.py", "scripts", "vectorized_demo.py"]
+exclude = ["tauri-app"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
