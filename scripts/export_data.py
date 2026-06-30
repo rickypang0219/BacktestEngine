@@ -4,10 +4,12 @@ reference metrics from the Python engine for cross-validation."""
 import json
 from pathlib import Path
 
-from backtest.data import load_yfinance
-from backtest.engine import BacktestEngine
-from backtest.metrics import compute_metrics
-from backtest.strategy import ZScoreStrategy
+from backtestengine.event_driven import (
+    Backtest as BacktestEngine,
+    ZScoreStrategy,
+    compute_metrics,
+    load_yfinance,
+)
 
 SYMBOL = "NVDA"
 OUT = Path(__file__).resolve().parent.parent / "data"
@@ -16,7 +18,9 @@ OUT = Path(__file__).resolve().parent.parent / "data"
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     data = load_yfinance(SYMBOL, period="5y", interval="1d")
-    data = data.with_columns(data["timestamp"].dt.strftime("%Y-%m-%d").alias("timestamp"))
+    data = data.with_columns(
+        data["timestamp"].dt.strftime("%Y-%m-%d").alias("timestamp")
+    )
     data.write_csv(OUT / f"{SYMBOL}.csv")
     data.write_parquet(OUT / f"{SYMBOL}.parquet")
     print(f"wrote {len(data)} bars -> {OUT / f'{SYMBOL}.csv'} (+ .parquet)")
@@ -34,6 +38,7 @@ def main() -> None:
         initial_capital=1_000_000.0,
         commission_rate=0.0005,
         slippage_bps=1.0,
+        allocation=0.30,
     )
     results = engine.run()
     metrics = compute_metrics(results, 1_000_000.0)

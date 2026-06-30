@@ -2,16 +2,16 @@
 
 import polars as pl
 
-from backtest.data import load_yfinance
-from backtest.engine import BacktestEngine
-from backtest.metrics import (
+from backtestengine.event_driven import (
+    Backtest as BacktestEngine,
+    ZScoreStrategy,
     compute_metrics,
     compute_trade_metrics,
     format_metrics,
     format_trade_metrics,
+    load_yfinance,
+    plot_backtest,
 )
-from backtest.plotting import plot_backtest
-from backtest.strategy import ZScoreStrategy
 
 SYMBOL = "NVDA"
 PERIOD = "5y"
@@ -20,6 +20,7 @@ THRESHOLD = 2.0
 INITIAL_CAPITAL = 1_000_000.0
 COMMISSION_RATE = 0.0005  # 5 bps per side
 SLIPPAGE_BPS = 1.0
+ALLOCATION = 0.30
 
 
 def main() -> None:
@@ -34,6 +35,7 @@ def main() -> None:
         initial_capital=INITIAL_CAPITAL,
         commission_rate=COMMISSION_RATE,
         slippage_bps=SLIPPAGE_BPS,
+        allocation=ALLOCATION,
     )
 
     print("Running event-loop backtest...")

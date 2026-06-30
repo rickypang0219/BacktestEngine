@@ -52,7 +52,7 @@ class Strategy:
 
     def trade_info(self) -> pl.DataFrame:
         return pl.DataFrame(
-            {"timestamp": self.timestamp, "position": self._target}
+            {"timestamp": self.timestamp, "signal_position": self._target}
         )
 
 
@@ -89,5 +89,7 @@ class ZScoreStrategy(Strategy):
         short_exit = (z >= 0).astype(np.int64)
 
         position = np.zeros(len(z))
-        zscore_update_positions(position, long_entry, short_entry, long_exit, short_exit)
+        zscore_update_positions(
+            position, long_entry, short_entry, long_exit, short_exit
+        )
         self._target = position

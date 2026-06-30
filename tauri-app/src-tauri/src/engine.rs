@@ -77,6 +77,7 @@ pub struct TradeRecord {
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct EngineParams {
     pub initial_capital: f64,
+    pub allocation: f64,
     pub commission_rate: f64,
     pub slippage_bps: f64,
     pub min_commission: f64,
@@ -86,6 +87,7 @@ impl Default for EngineParams {
     fn default() -> Self {
         Self {
             initial_capital: 1_000_000.0,
+            allocation: 0.30,
             commission_rate: 0.0005,
             slippage_bps: 1.0,
             min_commission: 0.0,
@@ -223,7 +225,7 @@ impl BacktestEngine {
 
     fn on_signal(&self, i: usize, target: f64) -> Option<f64> {
         let equity = self.cash + self.shares * self.data.close[i];
-        let target_shares = target * equity / self.data.close[i];
+        let target_shares = target * self.params.allocation * equity / self.data.close[i];
         let delta = target_shares - self.shares;
         let current_dir = sign(self.shares);
         if target == current_dir && current_dir != 0.0 {

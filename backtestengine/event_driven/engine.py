@@ -20,15 +20,15 @@ from collections import deque
 import numpy as np
 import polars as pl
 
-from backtest.events import (
+from .events import (
     EventType,
     FillEvent,
     MarketEvent,
     OrderEvent,
     SignalEvent,
 )
-from backtest.ledger import LotBook
-from backtest.strategy import Strategy
+from .ledger import LotBook
+from .strategy import Strategy
 
 
 class BacktestEngine:
@@ -40,6 +40,7 @@ class BacktestEngine:
         commission_rate: float = 0.0005,
         slippage_bps: float = 0.0,
         min_commission: float = 0.0,
+        allocation: float = 0.30,
     ) -> None:
         """`data` must contain: timestamp, open, high, low, close, volume."""
         required = {"timestamp", "open", "high", "low", "close", "volume"}
@@ -53,6 +54,9 @@ class BacktestEngine:
         self.commission_rate = commission_rate
         self.slippage_bps = slippage_bps
         self.min_commission = min_commission
+        if not 0.0 <= allocation <= 1.0:
+            raise ValueError("allocation must be between 0 and 1")
+        self.allocation = allocation
 
         self.n = len(data)
         self.timestamps = data["timestamp"].to_list()
@@ -68,6 +72,7 @@ class BacktestEngine:
         self.equity = np.full(self.n, initial_capital)
         self.position_shares = np.zeros(self.n)
         self.position_dir = np.zeros(self.n)
+        self.signal_position = np.zeros(self.n)
         self.commissions = np.zeros(self.n)
         self.traded_value = np.zeros(self.n)
         self.fills: list[FillEvent] = []
@@ -117,7 +122,9 @@ class BacktestEngine:
         sized off current equity at this bar's close."""
         i = signal.bar_index
         equity = self.cash + self.shares * self.close[i]
-        target_shares = signal.target_position * equity / self.close[i]
+        target_shares = (
+            signal.target_position * self.allocation * equity / self.close[i]
+        )
         delta = target_shares - self.shares
         # ignore dust rebalances when direction is unchanged
         current_dir = np.sign(self.shares)
@@ -125,9 +132,7 @@ class BacktestEngine:
             return None
         if delta == 0:
             return None
-        return OrderEvent(
-            bar_index=i, timestamp=signal.timestamp, quantity=delta
-        )
+        return OrderEvent(bar_index=i, timestamp=signal.timestamp, quantity=delta)
 
     # ----------------------------------------------------------------- run
     def run(self) -> pl.DataFrame:
@@ -145,6 +150,7 @@ class BacktestEngine:
                     self._execute_pending(i)
                     # 2) strategy reacts to this bar -> signal
                     target = self.strategy.on_bar(i)
+                    self.signal_position[i] = target
                     events.append(
                         SignalEvent(
                             bar_index=i,
@@ -180,6 +186,7 @@ class BacktestEngine:
                 "close": self.close,
                 "volume": self.data["volume"],
                 "position": self.position_dir,
+                "signal_position": self.signal_position,
                 "position_shares": self.position_shares,
                 "equity": self.equity,
                 "commission": self.commissions,

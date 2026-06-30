@@ -112,9 +112,7 @@ class LotBook:
         # Crossed zero: leftover opens a new lot in the new direction.
         if remaining != 0:
             leftover_comm = exit_comm_per_share * abs(remaining)
-            self._open_lot(
-                bar_index, timestamp, remaining, fill_price, leftover_comm
-            )
+            self._open_lot(bar_index, timestamp, remaining, fill_price, leftover_comm)
 
     # ------------------------------------------------------------- internals
     def _net_qty(self) -> float:
